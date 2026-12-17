@@ -4,11 +4,10 @@ _This document applies to our SDK version 5.2.8 for iOS and tvOS. The sample cod
 
 ## Requirements
 
-**iOS 15.0** or later, **tvOS 15.0** or later, and **Xcode 16.4** or later.
+**iOS 15.0** or later, **tvOS 15.0** or later, and **Xcode 16.4** or later. 
 Starting from the version **5.2.6** our SDK supports **Swift 6**. Version **5.2.8** is built with Xcode 16.4.
 
 !!! note
-
     Starting from version **5.2.7** the minimum supported version is **iOS 15.0** (previously iOS 13.0). The minimum for tvOS is 15.0.
 
 ## Installation
@@ -26,7 +25,15 @@ The following parameters are needed for a successful integration with Our SDK:
 - **manifestUrl:** The URL of the manifest video playlist.
 - **channelId:** Optional identifier for the channel.
 - **apiKey:** Api Key provided by System73. [Contact us](https://system73.com/contact-us/){target=blank} in order to obtain it.
-- **regex:** Optional regex expression to mask user tokens in the media URLs.
+- **regex:** Optional regex expression to mask user tokens in the media URLs. It is set with the `regex` property of the SDK instance.
+
+The following parameters are optional and are available in the other init methods:
+
+- **managesEncryptionKeys:** Whether the SDK manages the encryption keys of the content (`true`, the default) or the player does (`false`). See [Manage encryption keys](#manage-encryption-keys).
+- **contentSteeringEndpoint:** Content steering endpoint. Not used by default. See [Content Steering](#content-steering).
+- **logLevel:** The log level: `.off` (the default), `.disk`, `.integration`, `.error`, `.warning`, `.info`, `.debug` or `.trace`.
+
+The init method with these three parameters has all of them as required arguments, in this order: `managesEncryptionKeys`, `contentSteeringEndpoint`, `logLevel`. Use it to set a log level or the content steering endpoint.
 
 Initialise an instance of the Edge Intelligence SDK object and uses its property `localManifestUrl` to initialise the player.
 
@@ -67,13 +74,13 @@ do {
 
 #### List of initialisation errors
 
-This is the list of the possible initialisation errors that may be thrown.
+This is the list of the possible initialisation errors that may be thrown. You can obtain the error code with the `getCode()` method of class `PolyNetException`.
 
-| Code | Description                                                                                               |
-| ---- | --------------------------------------------------------------------------------------------------------- |
-| -600 | Check your API Key. If problem persists, contact support at support@system73.com.                         |
-| -601 | Check your API Key. If problem persists, contact support at support@system73.com.                         |
-| -602 | Check your API Key. Detail: (...). If problem persists, contact support at support@system73.com.          |
+| Code | Description                                                                                                       |
+| ---- | ----------------------------------------------------------------------------------------------------------------- |
+| -600 | Check your API Key. If problem persists, contact support at support@system73.com.                                 |
+| -601 | Check your API Key. If problem persists, contact support at support@system73.com.                                 |
+| -602 | Check your API Key. Detail: (...). If problem persists, contact support at support@system73.com.                  |
 | -603 | The SDK has failed to build. Detail: (...). If problem persists, contact support at support@system73.com. |
 
 ## Providing metrics (PolyNetDataSource)
@@ -148,14 +155,14 @@ func playerPlaybackStartDate(in: PolyNet) -> Date? {
 }
 
 // The SDK requests the viewport size of the playback.
-func playerViewportSize(in polyNet: PolyNet) -> CGSize? {
-    return playerLayer?.videoRect.size
+func playerViewportSize(in polyNet: PolyNet) -> CGSize {
+    return playerLayer?.videoRect.size ?? .zero
 }
 
 // The SDK requests the video resolution of the playback.
-func playerVideoResolution(in polyNet: PolyNet) -> CGSize? {
-    guard let track = player?.currentItem?.tracks.first else { return nil }
-    return track.assetTrack?.naturalSize
+func playerVideoResolution(in polyNet: PolyNet) -> CGSize {
+    guard let track = player?.currentItem?.tracks.first else { return .zero }
+    return track.assetTrack?.naturalSize ?? .zero
 }
 
 // The SDK requests the playback states(unknown, starting, playing, paused and buffering) of player.
@@ -194,7 +201,7 @@ To access the optional content steering feature, you'll need to set a valid cont
 ```Swift
 // Pass your content steering resource to the init method declared in the class
 do {
-polyNet = try PolyNet(manifestUrl: manifestUrl, channelId: channelId == "" ? nil : channelId, apiKey: apiKey, contentSteeringEndpoint: contentSteeringEndpoint, managesEncryptionKeys: true)
+polyNet = try PolyNet(manifestUrl: manifestUrl, channelId: channelId == "" ? nil : channelId, apiKey: apiKey, managesEncryptionKeys: true, contentSteeringEndpoint: contentSteeringEndpoint, logLevel: .off)
 } catch {
 showAlertView(message: error.localizedDescription)
 return
@@ -239,21 +246,21 @@ This is the list of the possible run-time errors that may be thrown. You can obt
 - When we print this `error` variable it will return error code `-700`.
 
 | Code | Description                                                                                                                                                                                       |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | -700 | The PolyNet SDK has failed and raised an exception. Detail: (...). If problem persists, contact support at support@system73.com.                                                                  |
 | -701 | The PolyNet SDK is not compatible with the tracker provided. Tracker code: (...). This may happen in transitions to newer versions. If problem persists, contact support at support@system73.com. |
 | -702 | Error communicating with tracker. Detail: (...). If problem persists, contact support at support@system73.com.                                                                                    |
-| -703 | Error communicating with PolyNet metrics server endpoint. Detail: (...). If problem persists, contact support at support@system73.com.                                                            |
-| -704 | The Api Key is revoked from Tracker. Please, contact support at support@system73.com.                                                                                                             |
+| -703 | Error communicating with PolyNet metrics server endpoint. Detail: (...). If problem persists, contact support at support@system73.com.                                                                   |
+| -704 | The Api Key is revoked from Tracker. Please, contact support at support@system73.com.                                                                                                      |
 | -705 | PolyNet connection rejected. Detail: (...). If problem persists, contact support at support@system73.com.                                                                                         |
-| -706 | Invalid or revoked CS token. If problem persists, contact support at support@system73.com.                                                                                                        |
+| -706 | Invalid or revoked CS token. If problem persists, contact support at support@system73.com.                                                                        |
 
 The metrics method will be called periodically to deliver metrics.
 
 The reported `PolyNetMetrics` contain the following properties:
 
 | Name                         | Type                     | Description                                                                                                             |
-| ---------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+|------------------------------|--------------------------|-------------------------------------------------------------------------------------------------------------------------|
 | accumulatedCdnDownThroughput | String                   | The amount of data as payload received from the CDN since the session started. (Kilobits).                              |
 | accumulatedP2pDownThroughput | String                   | The amount of data as payload received from P2P since the session started. (Kilobits).                                  |
 | bufferFillingRate            | String                   | The rate at which the content is received versus playing time.                                                          |
@@ -268,7 +275,7 @@ The reported `PolyNetMetrics` contain the following properties:
 | nodeId                       | String                   | Unique identifier for the node when connected to the Edge Intelligence service.                                         |
 | outboundMetrics              | [PolynetOutboundMetrics] | Metrics for outbound peers. See PolynetOutboundMetrics below.                                                           |
 | playerBufferHealth           | String                   | The amount of time (playback time) that are left for playing in the player's video read-ahead buffer. (milliseconds).   |
-| playerTimeToFirstFrame       | String                   | The amount of time from the start of the SDK until the player starts playback. (milliseconds).                          |
+| playerTimeToFirstFrame       | String                   | The amount of time from the start of the SDK until the player starts playback. (seconds).                               |
 | p2pDownThroughput            | String                   | The amount of data as payload received from P2P during the last reporting period. (Kilobits).                           |
 | primaryManifestUrl           | String                   | HLS: This is the master playlist URL with .m3u or .m3u8 extensions. DASH: This is the manifest URL with .mpd extension. |
 | representationId             | String                   | Unique identifier for the current representation or rendition being displayed.                                          |
@@ -281,17 +288,18 @@ The reported `PolyNetMetrics` contain the following properties:
 
 The `PolynetOutboundMetrics` contain the following properties:
 
-| Name              | Type   | Description                                                                                           |
-| :---------------- | :----- | :---------------------------------------------------------------------------------------------------- |
-| bufferFillingRate | Number | The rate at which the content is received in the Edge Intelligence outbound peer versus playing time. |
-| nodeId            | String | Unique identifier for the Edge Intelligence outbound peer.                                            |
-| status            | String | The status of the connection for the Edge Intelligence outbound peer.                                 |
+| Name              | Type   | Description                                                                                                       |
+|:------------------|:-------|:------------------------------------------------------------------------------------------------------------------|
+| bufferFillingRate | Number | The rate at which the content is received in the Edge Intelligence outbound peer versus playing time.             |
+| nodeId            | String | Unique identifier for the Edge Intelligence outbound peer.                                                        |
+| status            | String | The status of the connection for the Edge Intelligence outbound peer.    
+
 
 ## Extra custom dimensions [Optional]
 
 Using custom dimensions, the System73 Edge Intelligence SDK allows you to report extra data that is not defined in the existing set of metrics.
 
-At the moment, the SDK supports 3 extra custom dimensions. Each custom dimension is a String value, which you can populate with any custom data or metadata suited to your needs.
+At the moment, the SDK supports 3 extra custom dimensions. Each custom dimension is a String value, which you can populate with any custom data or metadata suited to your needs. 
 Note this String value is limited to max. 256 characters, and will be trimmed down to this length.
 
 ```Swift
@@ -325,14 +333,14 @@ If you want to connect to a new channel or the same channel, just go back to the
 You can use an advanced init method:
 
 ```Swift
-init(manifestUrl: String, channelId: String, apiKey: String, manageEncryptionKeys: Bool)
+init(manifestUrl: String, channelId: String?, apiKey: String, managesEncryptionKeys: Bool) throws
 ```
 
-The property `manageEncryptionKeys` is relevant on some scenarios where the stream is encrypted:
+The property `managesEncryptionKeys` is relevant on some scenarios where the stream is encrypted:
 
 when the media segments need to be decrypted, the player usually needs to retrieve specific _Key files_.
 
-With the `#!swift manageEncryptionKeys` property you can choose whether these Key files are handled by Our SDK (`#!objc true`) or by the player (`#!objc false`). This is relevant depending on the authentication scheme required to access the license servers and Key files. When this property is set to `#!objc false`, Our SDK delegates to the player all Key files requests. This is useful when authentication is managed with cookies that need to be handled externally or prior the player is initialised. This property is set to `#!objc true` by default on the basic `#!swift init method`.
+With the `#!swift managesEncryptionKeys` property you can choose whether these Key files are handled by Our SDK (`#!objc true`) or by the player (`#!objc false`). This is relevant depending on the authentication scheme required to access the license servers and Key files. When this property is set to `#!objc false`, Our SDK delegates to the player all Key files requests. This is useful when authentication is managed with cookies that need to be handled externally or prior the player is initialised. This property is set to `#!objc true` by default on the basic `#!swift init method`.
 
 ### Sharing content restriction
 
@@ -349,4 +357,3 @@ Using the `sharingContent` property you can control how your application will pa
 ### Using cookies containing authentication tokens
 
 The Edge Intelligence SDK uses the shared instance `[NSHTTPCookieStorage sharedHTTPCookieStorage]` to store cookies. Those cookies could be used by the player to request additional resources, such as decryption keys. Modifying or removing those cookies may cause the stream not to be properly retrieved.
-
